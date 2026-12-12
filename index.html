@@ -76,10 +76,11 @@ nav button.on{color:var(--g);font-weight:700}
 
 <script>
 const KEY='gopiKanakku_v1';
-const DEF={opening:0,lastBackup:null,income:[],work:[],personal:[],lent:[],borrowed:[],trading:[],
+const DEF={opening:0,lastBackup:null,kmRate:0,kmlog:[],income:[],work:[],personal:[],lent:[],borrowed:[],trading:[],
  cats:{work:['பெட்ரோல்','வண்டி பராமரிப்பு','சாப்பாடு / டீ','பார்க்கிங் / டோல்','மொபைல் டேட்டா'],
  personal:['வாடகை','EMI','வீட்டு சாப்பாடு','மளிகை','மொபைல் ரீசார்ஜ்','மின்சாரம் / தண்ணீர்','மருத்துவம்','போக்குவரத்து','உடை','குடும்பச் செலவு','பொழுதுபோக்கு','மற்றவை']}};
-const SRC=[['rapido','Rapido'],['zomato','Zomato'],['salary','சம்பளம்'],['interest','வட்டி'],['other','மற்றவை']];
+const SRC_D=[['rapido','Rapido'],['zomato','Zomato']];
+const SRC_ALL=[['rapido','🛵 டெலிவரி – Rapido'],['zomato','🛵 டெலிவரி – Zomato'],['salary','சம்பளம்'],['interest','வட்டி'],['other','மற்றவை']];
 const SRCL={salary:'சம்பளம்',rapido:'Rapido',zomato:'Zomato',interest:'வட்டி',trading:'Trading எடுப்பு',other:'மற்ற வருமானம்'};
 const TT=[['profit','Trading லாபம்'],['loss','Trading நஷ்டம்'],['deposit','Account-ல் பணம் போட்டது'],['withdraw','Account-லிருந்து எடுத்தது']];
 const TTL=Object.fromEntries(TT);
@@ -100,20 +101,25 @@ function merge(d){const b=JSON.parse(JSON.stringify(DEF));return Object.assign(b
 function load(){try{return merge(JSON.parse(localStorage.getItem(KEY))||{});}catch(e){return merge({});}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){alert('சேமிக்க முடியவில்லை! Storage நிரம்பியிருக்கலாம்.');}}
 let S=load();
-let tab='home',mon=today().slice(0,7),expMode='work',loanMode='lent',lastSrc='rapido';
+let tab='home',mon=today().slice(0,7),expMode='work',loanMode='lent',lastSrc='rapido',deliv=false;
 
 function allIncome(){
  return S.income.map(e=>({...e,kind:'inc'})).concat(
   S.trading.filter(t=>t.type==='withdraw').map(t=>({id:t.id,date:t.date,src:'trading',amount:t.amount,note:t.note||'Trading account-லிருந்து எடுத்தது',kind:'trd'})));
 }
+const kmf=n=>Math.round((+n||0)*10)/10;
+const kmOf=l=>(+l.end>+l.start)?(l.end-l.start):0;
+const petrolOf=l=>kmOf(l)*(+l.rate||0);
+function lastOdo(){let m=0;S.kmlog.forEach(l=>{const v=+l.end>0?+l.end:+l.start;if(v>m)m=v;});return m||'';}
 function calcM(m){
  const f=e=>e.date.startsWith(m),ai=allIncome();
  const inc=k=>sum(ai.filter(e=>e.src===k&&f(e)));
- const rapido=inc('rapido'),zomato=inc('zomato'),work=sum(S.work.filter(f));
+ const kl=S.kmlog.filter(f),km=kl.reduce((s,l)=>s+kmOf(l),0),petrol=kl.reduce((s,l)=>s+petrolOf(l),0);
+ const rapido=inc('rapido'),zomato=inc('zomato'),workOther=sum(S.work.filter(f)),work=workOther+petrol;
  const salary=inc('salary'),interest=inc('interest'),trading=inc('trading'),other=inc('other');
  const personal=sum(S.personal.filter(f));
  const del=rapido+zomato,net=del-work,otherInc=salary+interest+trading+other;
- return {rapido,zomato,del,work,net,salary,interest,trading,other,otherInc,personal,left:net+otherInc-personal};
+ return {km,petrol,workOther,rapido,zomato,del,work,net,salary,interest,trading,other,otherInc,personal,left:net+otherInc-personal};
 }
 const lentOut=l=>l.principal-sum(l.returns||[]);
 const borrOut=b=>b.amount-sum(b.repays||[]);
@@ -121,18 +127,18 @@ function tradeBal(){return S.trading.reduce((s,t)=>s+((t.type==='profit'||t.type
 function cashNow(){
  return (+S.opening||0)+sum(allIncome())
   +sum(S.borrowed)-S.borrowed.reduce((s,b)=>s+sum(b.repays||[]),0)
-  -sum(S.work)-sum(S.personal)
+  -sum(S.work)-S.kmlog.reduce((s,l)=>s+petrolOf(l),0)-sum(S.personal)
   -S.lent.filter(l=>l.deduct).reduce((s,l)=>s+l.principal,0)
   +S.lent.reduce((s,l)=>s+sum(l.returns||[]),0)
   -sum(S.trading.filter(t=>t.type==='deposit'));
 }
 
 /* ---------- navigation ---------- */
-function go(t){tab=t;render();window.scrollTo(0,0);}
+function go(t){tab=t;deliv=false;render();window.scrollTo(0,0);}
 function shiftM(d){const[y,m]=mon.split('-').map(Number);const n=new Date(y,m-1+d,1);mon=n.getFullYear()+'-'+pad(n.getMonth()+1);render();}
 function monthBar(){const[y,m]=mon.split('-').map(Number);return `<div class="mbar"><button onclick="shiftM(-1)">‹</button><b>${MN[m-1]} ${y}</b><button onclick="shiftM(1)">›</button></div>`;}
 function fabClick(){
- if(tab==='inc')incForm();
+ if(tab==='inc')deliv?incForm(null,'rapido'):incForm();
  else if(tab==='exp')expForm(expMode);
  else if(tab==='loan')loanMode==='lent'?lentForm():borrForm();
 }
@@ -148,15 +154,17 @@ function dayLabel(d){const x=new Date(d+'T00:00:00');return d.slice(8)+'-'+d.sli
 function vHome(){
  const c=calcM(mon),td=today();
  const dI=sum(allIncome().filter(e=>(e.src==='rapido'||e.src==='zomato')&&e.date===td));
- const dW=sum(S.work.filter(e=>e.date===td));
+ const dW=sum(S.work.filter(e=>e.date===td))+S.kmlog.filter(l=>l.date===td).reduce((s,l)=>s+petrolOf(l),0);
  let h=monthBar();
  const hasData=S.income.length+S.work.length+S.personal.length>0;
  const lb=S.lastBackup?Math.floor((Date.now()-new Date(S.lastBackup))/864e5):null;
  if(hasData&&(lb===null||lb>30))h+=`<div class="card warn"><b>⚠️ Backup எடுக்கவில்லை</b><div class="mut" style="color:#92400e">"மேலும்" பக்கத்தில் Backup பட்டனை அழுத்தி ஃபைலை Drive-ல் சேமிக்கவும்.</div></div>`;
  h+=`<div class="card hero"><div class="mut">இந்த மாத மீதி</div><div class="big">${fmt(c.left)}</div><div class="mut">டெலிவரி லாபம் + மற்ற வருமானம் − சொந்த செலவு</div></div>`;
- h+=`<div class="card"><h3>🛵 டெலிவரி (Rapido + Zomato)</h3>
+ h+=`<div class="card" style="cursor:pointer" onclick="tab='inc';deliv=true;render()"><h3>🛵 டெலிவரி ஜாப் ›</h3>
  ${row('Rapido',fmt(c.rapido))}${row('Zomato',fmt(c.zomato))}${row('மொத்த வருமானம்',fmt(c.del),'','t')}
- ${row('வேலை செலவுகள் (பெட்ரோல் உட்பட)','− '+fmt(c.work),'neg')}
+ ${row('ஓடிய கி.மீ',kmf(c.km)+' கி.மீ')}
+ ${row('பெட்ரோல் (தானாக)','− '+fmt(c.petrol),'neg')}
+ ${row('மற்ற வேலை செலவு','− '+fmt(c.workOther),'neg')}
  ${row('நிகர லாபம்',fmt(c.net),cls(c.net),'t')}
  <div class="mut" style="margin-top:6px">இன்று: வருமானம் ${fmt(dI)} • செலவு ${fmt(dW)} • நிகரம் <b class="${cls(dI-dW)}">${fmt(dI-dW)}</b></div></div>`;
  h+=`<div class="card"><h3>💵 மற்ற வருமானம்</h3>
@@ -182,11 +190,14 @@ function vHome(){
 
 /* ---------- income ---------- */
 function vInc(){
- const list=allIncome().filter(e=>e.date.startsWith(mon)).sort((a,b)=>b.date.localeCompare(a.date));
+ if(deliv)return vDeliv();
+ const c=calcM(mon);
+ const list=allIncome().filter(e=>e.date.startsWith(mon)&&e.src!=='rapido'&&e.src!=='zomato').sort((a,b)=>b.date.localeCompare(a.date));
  const tot={};list.forEach(e=>tot[e.src]=(tot[e.src]||0)+e.amount);
- let h=monthBar()+`<div class="card"><div class="row"><span>இந்த மாத மொத்த வரவு</span><b class="pos">${fmt(sum(list))}</b></div><div class="chips">`+
+ let h=monthBar()+`<div class="card" style="cursor:pointer" onclick="deliv=true;render()"><div class="row"><b>🛵 டெலிவரி ஜாப் ›</b><b class="pos">${fmt(c.del)}</b></div><div class="mut">Rapido ${fmt(c.rapido)} • Zomato ${fmt(c.zomato)}</div><div class="mut">${kmf(c.km)} கி.மீ • பெட்ரோல் − ${fmt(c.petrol)} • நிகர லாபம் ${fmt(c.net)}</div></div>`;
+ h+=`<div class="card"><div class="row"><span>மற்ற வரவு (இந்த மாதம்)</span><b class="pos">${fmt(sum(list))}</b></div><div class="chips">`+
   Object.entries(tot).map(([k,v])=>`<span class="chip">${SRCL[k]} ${fmt(v)}</span>`).join('')+`</div></div>`;
- if(!list.length)return h+`<div class="empty">இந்த மாதம் வரவு இல்லை.<br>கீழே + அழுத்தி சேர்க்கவும்.</div>`;
+ if(!list.length)return h+`<div class="empty">இந்த மாதம் வேறு வரவு இல்லை.<br>சம்பளம், வட்டி போன்றவற்றை + அழுத்தி சேர்க்கவும்.</div>`;
  let last='';
  list.forEach(e=>{
   if(e.date!==last){last=e.date;h+=`<div class="dh"><span>${dayLabel(e.date)}</span><span>${fmt(sum(list.filter(x=>x.date===e.date)))}</span></div>`;}
@@ -194,12 +205,40 @@ function vInc(){
  });
  return h;
 }
-function incForm(id){
+function vDeliv(){
+ const c=calcM(mon);
+ const inc=S.income.filter(e=>(e.src==='rapido'||e.src==='zomato')&&e.date.startsWith(mon));
+ const logs=S.kmlog.filter(l=>l.date.startsWith(mon));
+ const works=S.work.filter(w=>w.date.startsWith(mon));
+ let h=`<button class="btn o" onclick="deliv=false;render()" style="margin-bottom:10px">‹ வரவு</button>`+monthBar();
+ h+=`<div class="card"><h3>🛵 டெலிவரி ஜாப்</h3>
+ ${row('Rapido',fmt(c.rapido))}${row('Zomato',fmt(c.zomato))}${row('மொத்த வருமானம்',fmt(c.del),'','t')}
+ ${row('ஓடிய கி.மீ',kmf(c.km)+' கி.மீ')}
+ ${row('பெட்ரோல் செலவு (தானாக)','− '+fmt(c.petrol),'neg')}
+ ${row('மற்ற வேலை செலவு','− '+fmt(c.workOther),'neg')}
+ ${row('நிகர லாபம்',fmt(c.net),cls(c.net),'t')}
+ <div class="mut" style="margin-top:6px">ஒரு கி.மீ பெட்ரோல் செலவு: <b>${S.kmRate>0?fmt(S.kmRate):'இன்னும் செட் பண்ணவில்லை'}</b></div>
+ <div class="btns"><button class="btn" onclick="incForm(null,'rapido')">+ Rapido</button><button class="btn" onclick="incForm(null,'zomato')">+ Zomato</button><button class="btn o" onclick="kmForm()">+ கி.மீ பதிவு</button><button class="btn o" onclick="rateForm()">⚙ ₹/கி.மீ</button></div></div>`;
+ const dates=[...new Set([...inc.map(e=>e.date),...logs.map(l=>l.date),...works.map(w=>w.date)])].sort().reverse();
+ if(!dates.length)return h+`<div class="empty">இந்த மாதம் பதிவு இல்லை.<br>மேல உள்ள பட்டன்களில் சேர்க்கவும்.</div>`;
+ dates.forEach(d=>{
+  const di=inc.filter(e=>e.date===d),dl=logs.filter(l=>l.date===d),dw=works.filter(w=>w.date===d);
+  const net=sum(di)-sum(dw)-dl.reduce((s,l)=>s+petrolOf(l),0);
+  h+=`<div class="dh"><span>${dayLabel(d)}</span><span>நிகரம் ${fmt(net)}</span></div>`;
+  di.forEach(e=>{h+=`<div class="item" onclick="incForm('${e.id}')"><div class="l">${SRCL[e.src]}<small>${esc(e.note||'')}</small></div><b class="pos">${fmt(e.amount)}</b></div>`;});
+  dl.forEach(l=>{h+=`<div class="item" onclick="kmForm('${l.id}')"><div class="l">🛣 ${kmf(l.start)} → ${+l.end>+l.start?kmf(l.end):'?'}<small>${kmf(kmOf(l))} கி.மீ × ₹${l.rate}${+l.end>+l.start?'':' • முடிவு கி.மீ போடவும்'}</small></div><b class="neg">− ${fmt(petrolOf(l))}</b></div>`;});
+  dw.forEach(w=>{h+=`<div class="item" onclick="expForm('work','${w.id}')"><div class="l">${esc(w.cat)}<small>${esc(w.note||'')}</small></div><b class="neg">− ${fmt(w.amount)}</b></div>`;});
+ });
+ return h;
+}
+function incForm(id,defSrc){
  const e=id?S.income.find(x=>x.id===id):null;
- const d=e||{date:today(),src:lastSrc,amount:'',note:''};
+ const isD=s=>s==='rapido'||s==='zomato';
+ const d=e||{date:today(),src:defSrc||lastSrc,amount:'',note:''};
+ const opts=(defSrc||(e&&isD(e.src)))?SRC_D:SRC_ALL;
  openForm(e?'வரவு திருத்து':'வரவு சேர்',[
   {t:'date',l:'தேதி',v:d.date},
-  {t:'select',l:'மூலம்',v:d.src,o:SRC},
+  {t:'select',l:'மூலம்',v:d.src,o:opts},
   {t:'number',l:'தொகை (₹)',v:d.amount},
   {t:'text',l:'குறிப்பு (விரும்பினால்)',v:d.note}],
  v=>{
@@ -210,6 +249,38 @@ function incForm(id){
   save();render();
  },e?()=>{S.income=S.income.filter(x=>x.id!==id);save();render();}:null);
 }
+function kmForm(id){
+ const l=id?S.kmlog.find(x=>x.id===id):null;
+ if(!l&&!(S.kmRate>0)){alert('முதலில் "⚙ ₹/கி.மீ" பட்டனில் ஒரு கி.மீ-க்கு ஆகும் பெட்ரோல் செலவை செட் பண்ணுங்க.');rateForm();return;}
+ const d=l||{date:today(),start:lastOdo(),end:'',rate:S.kmRate,note:''};
+ openForm(l?'கி.மீ பதிவு திருத்து':'கி.மீ பதிவு',[
+  {t:'date',l:'தேதி',v:d.date},
+  {t:'number',l:'தொடக்க கி.மீ (வண்டி meter)',v:d.start},
+  {t:'number',l:'முடிவு கி.மீ (நாள் முடிவில் போடலாம்)',v:d.end},
+  {t:'number',l:'ஒரு கி.மீ பெட்ரோல் செலவு (₹)',v:d.rate},
+  {t:'text',l:'குறிப்பு (விரும்பினால்)',v:d.note}],
+ v=>{
+  if(!v[0]||isNaN(v[1])){alert('தேதி, தொடக்க கி.மீ போடவும்');return false;}
+  const end=isNaN(v[2])?'':v[2];
+  if(end!==''&&end<=v[1]){alert('முடிவு கி.மீ, தொடக்க கி.மீ-ஐ விட அதிகமாக இருக்கணும்');return false;}
+  const rate=v[3]>=0?v[3]:S.kmRate;
+  if(l)Object.assign(l,{date:v[0],start:v[1],end,rate,note:v[4]});
+  else S.kmlog.push({id:uid(),date:v[0],start:v[1],end,rate,note:v[4]});
+  save();render();
+ },l?()=>{S.kmlog=S.kmlog.filter(x=>x.id!==id);save();render();}:null);
+}
+function rateForm(){
+ openForm('ஒரு கி.மீ பெட்ரோல் செலவு',[
+  {t:'number',l:'ஒரு கி.மீ-க்கு (₹) – எ.கா. 50 கி.மீ-க்கு ₹100 என்றால் 2',v:S.kmRate||''},
+  {t:'number',l:'அல்லது: பெட்ரோல் விலை ஒரு லிட்டருக்கு (₹)',v:''},
+  {t:'number',l:'அல்லது: வண்டி மைலேஜ் (கி.மீ / லிட்டர்)',v:''}],
+ v=>{
+  let r=v[0];
+  if(!(r>0)&&v[1]>0&&v[2]>0)r=Math.round(v[1]/v[2]*100)/100;
+  if(!(r>0)){alert('ஒரு கி.மீ செலவை போடவும், அல்லது பெட்ரோல் விலை + மைலேஜ் போடவும்');return false;}
+  S.kmRate=r;save();render();
+ },null);
+}
 
 /* ---------- expenses ---------- */
 function vExp(){
@@ -218,6 +289,7 @@ function vExp(){
  let h=monthBar()+`<div class="seg"><button class="${expMode==='work'?'on':''}" onclick="expMode='work';render()">🛵 வேலை செலவு</button><button class="${expMode==='personal'?'on':''}" onclick="expMode='personal';render()">🏠 சொந்த செலவு</button></div>`;
  h+=`<div class="card"><div class="row"><span>${expMode==='work'?'டெலிவரி வேலை செலவு':'சொந்த செலவு'} (இந்த மாதம்)</span><b class="neg">${fmt(sum(arr))}</b></div><div class="chips">`+
   Object.entries(g).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<span class="chip">${esc(k)} ${fmt(v)}</span>`).join('')+`</div></div>`;
+ if(expMode==='work')h+=`<div class="card warn"><div class="mut" style="color:#92400e">🛣 பெட்ரோல் செலவு கி.மீ கணக்கிலிருந்து தானாக கழிகிறது: <b>${fmt(calcM(mon).petrol)}</b>. அதை இங்கே மறுபடி போட வேண்டாம்.</div></div>`;
  if(!arr.length)return h+`<div class="empty">இந்த மாதம் செலவு இல்லை.<br>கீழே + அழுத்தி சேர்க்கவும்.</div>`;
  let last='';
  arr.forEach(e=>{
