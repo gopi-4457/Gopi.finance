@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#15803d">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>கோபி கணக்கு</title>
+<style>
+:root{--g:#15803d;--gd:#166534;--gl:#dcfce7;--r:#dc2626;--b:#1e293b;--m:#64748b;--bg:#f1f5f9;--c:#fff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,"Noto Sans Tamil","Latha",sans-serif;background:var(--bg);color:var(--b);padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+header{background:var(--g);color:#fff;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;font-weight:700;font-size:19px;position:sticky;top:0;z-index:5}
+main{padding:12px;max-width:640px;margin:auto}
+.card{background:var(--c);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px #0001}
+.card h3{margin:0 0 8px;font-size:15px;color:var(--gd)}
+.row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;font-size:15px;gap:8px}
+.row.t{border-top:1px solid #e2e8f0;margin-top:4px;padding-top:8px;font-weight:700}
+.pos{color:var(--g)}.neg{color:var(--r)}.mut{color:var(--m);font-size:13px}
+.hero{background:linear-gradient(135deg,#16a34a,#166534);color:#fff}
+.hero .big{font-size:32px;font-weight:800;margin:4px 0}
+.hero .mut{color:#d1fae5}
+.mbar{display:flex;align-items:center;justify-content:space-between;background:var(--c);border-radius:14px;padding:6px;margin-bottom:12px;box-shadow:0 1px 3px #0001}
+.mbar button{border:0;background:var(--gl);color:var(--gd);font-size:22px;width:44px;height:40px;border-radius:10px}
+.mbar b{font-size:16px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;border-top:1px solid #e2e8f0;padding-bottom:env(safe-area-inset-bottom);z-index:6}
+nav button{flex:1;border:0;background:none;padding:9px 0 8px;font-size:12px;color:var(--m);font-family:inherit}
+nav button span{display:block;font-size:20px}
+nav button.on{color:var(--g);font-weight:700}
+#fab{position:fixed;right:16px;bottom:calc(76px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;border:0;background:var(--g);color:#fff;font-size:32px;box-shadow:0 4px 12px #0004;z-index:7;align-items:center;justify-content:center;display:none}
+.seg{display:flex;background:#e2e8f0;border-radius:12px;padding:3px;margin-bottom:12px}
+.seg button{flex:1;border:0;background:none;padding:10px;border-radius:10px;font-size:14px;font-family:inherit;color:var(--m)}
+.seg button.on{background:#fff;color:var(--gd);font-weight:700;box-shadow:0 1px 3px #0002}
+.dh{display:flex;justify-content:space-between;font-size:13px;color:var(--m);margin:14px 4px 6px;font-weight:600}
+.item{background:#fff;border-radius:12px;padding:12px 14px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.item .l{min-width:0}.item .l small{display:block;color:var(--m);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item b{white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.chip{background:var(--gl);color:var(--gd);padding:6px 10px;border-radius:20px;font-size:13px;display:inline-flex;gap:6px;align-items:center}
+.chip i{font-style:normal;color:var(--r);font-weight:700;padding-left:2px}
+.bar{height:6px;background:#e2e8f0;border-radius:4px;overflow:hidden;margin:2px 0 6px}
+.bar div{height:100%;background:var(--r)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.btn{border:0;background:var(--g);color:#fff;padding:9px 13px;border-radius:10px;font-size:14px;font-family:inherit}
+.btn.o{background:#fff;color:var(--gd);border:1.5px solid var(--g)}
+.btn.d{background:#fff;color:var(--r);border:1.5px solid var(--r)}
+.tag{padding:7px 10px;border-radius:10px;font-size:13px}.tag.ok{background:var(--gl);color:var(--gd)}
+.warn{background:#fef3c7;color:#92400e}
+.empty{text-align:center;color:var(--m);padding:30px 10px}
+.modal{position:fixed;inset:0;background:#0007;z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.modal.hidden{display:none}
+.sheet{background:#fff;width:100%;max-width:640px;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
+.sheet h2{margin:0 0 12px;font-size:18px}
+.sheet label{display:block;font-size:13px;color:var(--m);margin-bottom:10px}
+.sheet input:not([type=checkbox]),.sheet select{display:block;width:100%;margin-top:4px;padding:12px;font-size:16px;border:1.5px solid #cbd5e1;border-radius:10px;font-family:inherit;background:#fff;color:var(--b)}
+.sheet .chk{display:flex;align-items:center;gap:8px;color:var(--b);font-size:14px}
+.sheet .chk input{width:20px;height:20px}
+.sheet .btns .btn{flex:1;padding:13px}
+</style>
+</head>
+<body>
+<header>💰 கோபி கணக்கு</header>
+<main id="main"></main>
+<button id="fab" onclick="fabClick()">+</button>
+<nav>
+<button data-t="home" onclick="go('home')"><span>🏠</span>முகப்பு</button>
+<button data-t="inc" onclick="go('inc')"><span>⬇️</span>வரவு</button>
+<button data-t="exp" onclick="go('exp')"><span>⬆️</span>செலவு</button>
+<button data-t="loan" onclick="go('loan')"><span>🤝</span>கடன்</button>
+<button data-t="more" onclick="go('more')"><span>⚙️</span>மேலும்</button>
+</nav>
+<div id="modal" class="modal hidden" onclick="if(event.target===this)closeForm()"><div class="sheet" id="sheet"></div></div>
+<input type="file" id="rfile" accept=".json,application/json" style="display:none" onchange="restore(this)">
+
+<script>
+const KEY='gopiKanakku_v1';
+const DEF={opening:0,lastBackup:null,income:[],work:[],personal:[],lent:[],borrowed:[],trading:[],
+ cats:{work:['பெட்ரோல்','வண்டி பராமரிப்பு','சாப்பாடு / டீ','பார்க்கிங் / டோல்','மொபைல் டேட்டா'],
+ personal:['வாடகை','EMI','வீட்டு சாப்பாடு','மளிகை','மொபைல் ரீசார்ஜ்','மின்சாரம் / தண்ணீர்','மருத்துவம்','போக்குவரத்து','உடை','குடும்பச் செலவு','பொழுதுபோக்கு','மற்றவை']}};
+const SRC=[['rapido','Rapido'],['zomato','Zomato'],['salary','சம்பளம்'],['interest','வட்டி'],['other','மற்றவை']];
+const SRCL={salary:'சம்பளம்',rapido:'Rapido',zomato:'Zomato',interest:'வட்டி',trading:'Trading எடுப்பு',other:'மற்ற வருமானம்'};
+const TT=[['profit','Trading லாபம்'],['loss','Trading நஷ்டம்'],['deposit','Account-ல் பணம் போட்டது'],['withdraw','Account-லிருந்து எடுத்தது']];
+const TTL=Object.fromEntries(TT);
+const MN=['ஜனவரி','பிப்ரவரி','மார்ச்','ஏப்ரல்','மே','ஜூன்','ஜூலை','ஆகஸ்ட்','செப்டம்பர்','அக்டோபர்','நவம்பர்','டிசம்பர்'];
+const WD=['ஞாயி','திங்','செவ்','புத','வியா','வெள்','சனி'];
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sum=a=>a.reduce((s,x)=>s+(+x.amount||0),0);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>iso(new Date());
+const fmt=n=>{n=Math.round((+n||0)*100)/100;return (n<0?'-':'')+'₹'+Math.abs(n).toLocaleString('en-IN',{maximumFractionDigits:2});};
+const cls=n=>n<0?'neg':'pos';
+
+function merge(d){const b=JSON.parse(JSON.stringify(DEF));return Object.assign(b,d,{cats:Object.assign(b.cats,d.cats||{})});}
+function load(){try{return merge(JSON.parse(localStorage.getItem(KEY))||{});}catch(e){return merge({});}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){alert('சேமிக்க முடியவில்லை! Storage நிரம்பியிருக்கலாம்.');}}
+let S=load();
+let tab='home',mon=today().slice(0,7),expMode='work',loanMode='lent',lastSrc='rapido';
+
+function allIncome(){
+ return S.income.map(e=>({...e,kind:'inc'})).concat(
+  S.trading.filter(t=>t.type==='withdraw').map(t=>({id:t.id,date:t.date,src:'trading',amount:t.amount,note:t.note||'Trading account-லிருந்து எடுத்தது',kind:'trd'})));
+}
+function calcM(m){
+ const f=e=>e.date.startsWith(m),ai=allIncome();
+ const inc=k=>sum(ai.filter(e=>e.src===k&&f(e)));
+ const rapido=inc('rapido'),zomato=inc('zomato'),work=sum(S.work.filter(f));
+ const salary=inc('salary'),interest=inc('interest'),trading=inc('trading'),other=inc('other');
+ const personal=sum(S.personal.filter(f));
+ const del=rapido+zomato,net=del-work,otherInc=salary+interest+trading+other;
+ return {rapido,zomato,del,work,net,salary,interest,trading,other,otherInc,personal,left:net+otherInc-personal};
+}
+const lentOut=l=>l.principal-sum(l.returns||[]);
+const borrOut=b=>b.amount-sum(b.repays||[]);
+function tradeBal(){return S.trading.reduce((s,t)=>s+((t.type==='profit'||t.type==='deposit')?t.amount:-t.amount),0);}
+function cashNow(){
+ return (+S.opening||0)+sum(allIncome())
+  +sum(S.borrowed)-S.borrowed.reduce((s,b)=>s+sum(b.repays||[]),0)
+  -sum(S.work)-sum(S.personal)
+  -S.lent.filter(l=>l.deduct).reduce((s,l)=>s+l.principal,0)
+  +S.lent.reduce((s,l)=>s+sum(l.returns||[]),0)
+  -sum(S.trading.filter(t=>t.type==='deposit'));
+}
+
+/* ---------- navigation ---------- */
+function go(t){tab=t;render();window.scrollTo(0,0);}
+function shiftM(d){const[y,m]=mon.split('-').map(Number);const n=new Date(y,m-1+d,1);mon=n.getFullYear()+'-'+pad(n.getMonth()+1);render();}
+function monthBar(){const[y,m]=mon.split('-').map(Number);return `<div class="mbar"><button onclick="shiftM(-1)">‹</button><b>${MN[m-1]} ${y}</b><button onclick="shiftM(1)">›</button></div>`;}
+function fabClick(){
+ if(tab==='inc')incForm();
+ else if(tab==='exp')expForm(expMode);
+ else if(tab==='loan')loanMode==='lent'?lentForm():borrForm();
+}
+function render(){
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
+ $('main').innerHTML=({home:vHome,inc:vInc,exp:vExp,loan:vLoan,more:vMore})[tab]();
+ $('fab').style.display=(tab==='inc'||tab==='exp'||tab==='loan')?'flex':'none';
+}
+const row=(l,v,c='',t='')=>`<div class="row ${t}"><span>${l}</span><b class="${c}">${v}</b></div>`;
+function dayLabel(d){const x=new Date(d+'T00:00:00');return d.slice(8)+'-'+d.slice(5,7)+' ('+WD[x.getDay()]+')';}
+
+/* ---------- home ---------- */
+function vHome(){
+ const c=calcM(mon),td=today();
+ const dI=sum(allIncome().filter(e=>(e.src==='rapido'||e.src==='zomato')&&e.date===td));
+ const dW=sum(S.work.filter(e=>e.date===td));
+ let h=monthBar();
+ const hasData=S.income.length+S.work.length+S.personal.length>0;
+ const lb=S.lastBackup?Math.floor((Date.now()-new Date(S.lastBackup))/864e5):null;
+ if(hasData&&(lb===null||lb>30))h+=`<div class="card warn"><b>⚠️ Backup எடுக்கவில்லை</b><div class="mut" style="color:#92400e">"மேலும்" பக்கத்தில் Backup பட்டனை அழுத்தி ஃபைலை Drive-ல் சேமிக்கவும்.</div></div>`;
+ h+=`<div class="card hero"><div class="mut">இந்த மாத மீதி</div><div class="big">${fmt(c.left)}</div><div class="mut">டெலிவரி லாபம் + மற்ற வருமானம் − சொந்த செலவு</div></div>`;
+ h+=`<div class="card"><h3>🛵 டெலிவரி (Rapido + Zomato)</h3>
+ ${row('Rapido',fmt(c.rapido))}${row('Zomato',fmt(c.zomato))}${row('மொத்த வருமானம்',fmt(c.del),'','t')}
+ ${row('வேலை செலவுகள் (பெட்ரோல் உட்பட)','− '+fmt(c.work),'neg')}
+ ${row('நிகர லாபம்',fmt(c.net),cls(c.net),'t')}
+ <div class="mut" style="margin-top:6px">இன்று: வருமானம் ${fmt(dI)} • செலவு ${fmt(dW)} • நிகரம் <b class="${cls(dI-dW)}">${fmt(dI-dW)}</b></div></div>`;
+ h+=`<div class="card"><h3>💵 மற்ற வருமானம்</h3>
+ ${row('சம்பளம்',fmt(c.salary))}${row('வட்டி',fmt(c.interest))}${row('Trading எடுப்பு',fmt(c.trading))}${row('மற்றவை',fmt(c.other))}${row('மொத்தம்',fmt(c.otherInc),'pos','t')}</div>`;
+ const g={};S.personal.filter(e=>e.date.startsWith(mon)).forEach(e=>g[e.cat]=(g[e.cat]||0)+e.amount);
+ const top=Object.entries(g).sort((a,b)=>b[1]-a[1]).slice(0,5);
+ h+=`<div class="card"><h3>🏠 சொந்த செலவு</h3>${row('மொத்தம்',fmt(c.personal),'neg')}`+
+  top.map(([k,v])=>`<div class="mut" style="display:flex;justify-content:space-between"><span>${esc(k)}</span><span>${fmt(v)}</span></div><div class="bar"><div style="width:${Math.round(v/c.personal*100)}%"></div></div>`).join('')+`</div>`;
+ const lentTot=S.lent.filter(l=>!l.closed).reduce((s,l)=>s+lentOut(l),0);
+ const borrTot=S.borrowed.reduce((s,b)=>s+borrOut(b),0);
+ h+=`<div class="card"><h3>👛 கையிருப்பு & இருப்புகள்</h3>
+ ${row('கையிருப்பு (இப்போது)',fmt(cashNow()),cls(cashNow()),'')}
+ ${row('கொடுத்த கடன் நிலுவை',fmt(lentTot))}
+ ${row('வாங்கிய கடன் நிலுவை (நான் தர வேண்டியது)',fmt(borrTot),borrTot>0?'neg':'')}
+ ${row('Trading account இருப்பு',fmt(tradeBal()))}
+ <div class="mut" style="margin-top:6px">வாங்கிய கடன் கையிருப்பில் சேரும், வருமானத்தில் சேராது.</div></div>`;
+ if(mon===td.slice(0,7)){
+  const pend=S.lent.filter(l=>!l.closed&&lentOut(l)>0&&l.rate>0&&!S.income.some(i=>i.loanId===l.id&&i.date.startsWith(mon)));
+  if(pend.length)h+=`<div class="card"><h3>⏳ இந்த மாத வட்டி இன்னும் வரவில்லை</h3>`+pend.map(l=>`<div class="row"><span>${esc(l.name)} • ${fmt(l.rate)}</span><button class="btn" onclick="intGot('${l.id}')">வந்தது</button></div>`).join('')+`</div>`;
+ }
+ return h;
+}
+
+/* ---------- income ---------- */
+function vInc(){
+ const list=allIncome().filter(e=>e.date.startsWith(mon)).sort((a,b)=>b.date.localeCompare(a.date));
+ const tot={};list.forEach(e=>tot[e.src]=(tot[e.src]||0)+e.amount);
+ let h=monthBar()+`<div class="card"><div class="row"><span>இந்த மாத மொத்த வரவு</span><b class="pos">${fmt(sum(list))}</b></div><div class="chips">`+
+  Object.entries(tot).map(([k,v])=>`<span class="chip">${SRCL[k]} ${fmt(v)}</span>`).join('')+`</div></div>`;
+ if(!list.length)return h+`<div class="empty">இந்த மாதம் வரவு இல்லை.<br>கீழே + அழுத்தி சேர்க்கவும்.</div>`;
+ let last='';
+ list.forEach(e=>{
+  if(e.date!==last){last=e.date;h+=`<div class="dh"><span>${dayLabel(e.date)}</span><span>${fmt(sum(list.filter(x=>x.date===e.date)))}</span></div>`;}
+  h+=`<div class="item" onclick="${e.kind==='trd'?`tradeForm('${e.id}')`:`incForm('${e.id}')`}"><div class="l">${SRCL[e.src]}<small>${esc(e.note||'')}</small></div><b class="pos">${fmt(e.amount)}</b></div>`;
+ });
+ return h;
+}
+function incForm(id){
+ const e=id?S.income.find(x=>x.id===id):null;
+ const d=e||{date:today(),src:lastSrc,amount:'',note:''};
+ openForm(e?'வரவு திருத்து':'வரவு சேர்',[
+  {t:'date',l:'தேதி',v:d.date},
+  {t:'select',l:'மூலம்',v:d.src,o:SRC},
+  {t:'number',l:'தொகை (₹)',v:d.amount},
+  {t:'text',l:'குறிப்பு (விரும்பினால்)',v:d.note}],
+ v=>{
+  if(!v[0]||!(v[2]>0)){alert('தேதி, தொகை சரியாக போடவும்');return false;}
+  lastSrc=v[1];
+  if(e)Object.assign(e,{date:v[0],src:v[1],amount:v[2],note:v[3]});
+  else S.income.push({id:uid(),date:v[0],src:v[1],amount:v[2],note:v[3]});
+  save();render();
+ },e?()=>{S.income=S.income.filter(x=>x.id!==id);save();render();}:null);
+}
+
+/* ---------- expenses ---------- */
+function vExp(){
+ const arr=S[expMode].filter(e=>e.date.startsWith(mon)).sort((a,b)=>b.date.localeCompare(a.date));
+ const g={};arr.forEach(e=>g[e.cat]=(g[e.cat]||0)+e.amount);
+ let h=monthBar()+`<div class="seg"><button class="${expMode==='work'?'on':''}" onclick="expMode='work';render()">🛵 வேலை செலவு</button><button class="${expMode==='personal'?'on':''}" onclick="expMode='personal';render()">🏠 சொந்த செலவு</button></div>`;
+ h+=`<div class="card"><div class="row"><span>${expMode==='work'?'டெலிவரி வேலை செலவு':'சொந்த செலவு'} (இந்த மாதம்)</span><b class="neg">${fmt(sum(arr))}</b></div><div class="chips">`+
+  Object.entries(g).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<span class="chip">${esc(k)} ${fmt(v)}</span>`).join('')+`</div></div>`;
+ if(!arr.length)return h+`<div class="empty">இந்த மாதம் செலவு இல்லை.<br>கீழே + அழுத்தி சேர்க்கவும்.</div>`;
+ let last='';
+ arr.forEach(e=>{
+  if(e.date!==last){last=e.date;h+=`<div class="dh"><span>${dayLabel(e.date)}</span><span>${fmt(sum(arr.filter(x=>x.date===e.date)))}</span></div>`;}
+  h+=`<div class="item" onclick="expForm('${expMode}','${e.id}')"><div class="l">${esc(e.cat)}<small>${esc(e.note||'')}</small></div><b class="neg">${fmt(e.amount)}</b></div>`;
+ });
+ return h;
+}
+function expForm(mode,id){
+ const e=id?S[mode].find(x=>x.id===id):null;
+ const d=e||{date:today(),cat:S.cats[mode][0],amount:'',note:''};
+ const opts=S.cats[mode].slice();if(!opts.includes(d.cat))opts.push(d.cat);
+ openForm((mode==='work'?'வேலை செலவு ':'சொந்த செலவு ')+(e?'திருத்து':'சேர்'),[
+  {t:'date',l:'தேதி',v:d.date},
+  {t:'select',l:'வகை',v:d.cat,o:opts.map(x=>[x,x])},
+  {t:'number',l:'தொகை (₹)',v:d.amount},
+  {t:'text',l:'குறிப்பு (விரும்பினால்)',v:d.note}],
+ v=>{
+  if(!v[0]||!(v[2]>0)){alert('தேதி, தொகை சரியாக போடவும்');return false;}
+  if(e)Object.assign(e,{date:v[0],cat:v[1],amount:v[2],note:v[3]});
+  else S[mode].push({id:uid(),date:v[0],cat:v[1],amount:v[2],note:v[3]});
+  save();render();
+ },e?()=>{S[mode]=S[mode].filter(x=>x.id!==id);save();render();}:null);
+}
+
+/* ---------- loans ---------- */
+function vLoan(){
+ let h=`<div class="seg"><button class="${loanMode==='lent'?'on':''}" onclick="loanMode='lent';render()">கொடுத்தது (வட்டி)</button><button class="${loanMode==='borr'?'on':''}" onclick="loanMode='borr';render()">வாங்கியது</button></div>`;
+ const thisM=today().slice(0,7);
+ if(loanMode==='lent'){
+  const open=S.lent.filter(l=>!l.closed);
+  h+=`<div class="card">${row('மொத்த நிலுவை',fmt(open.reduce((s,l)=>s+lentOut(l),0)))}${row('மாத வட்டி எதிர்பார்ப்பு',fmt(open.filter(l=>lentOut(l)>0).reduce((s,l)=>s+l.rate,0)),'pos')}</div>`;
+  if(!S.lent.length)return h+`<div class="empty">கடன் எதுவும் இல்லை. + அழுத்தி சேர்க்கவும்.</div>`;
+  h+=S.lent.slice().sort((a,b)=>(a.closed?1:0)-(b.closed?1:0)).map(l=>{
+   const got=S.income.some(i=>i.loanId===l.id&&i.date.startsWith(thisM));
+   const paid=sum(S.income.filter(i=>i.loanId===l.id));
+   return `<div class="card" style="${l.closed?'opacity:.6':''}"><div class="row"><b onclick="lentForm('${l.id}')">${esc(l.name)} ✎</b><b>${fmt(lentOut(l))}</b></div>
+   <div class="mut">அசல் ${fmt(l.principal)} • மாத வட்டி ${fmt(l.rate)} • ${l.date}${l.closed?' • முடிந்தது':''}</div>
+   <div class="mut">இதுவரை வந்த வட்டி: ${fmt(paid)}</div>
+   ${l.closed?'':`<div class="btns">${got?'<span class="tag ok">இந்த மாத வட்டி வந்தது ✓</span>':`<button class="btn" onclick="intGot('${l.id}')">வட்டி வந்தது</button>`}<button class="btn o" onclick="retGot('${l.id}')">அசல் வந்தது</button><button class="btn o" onclick="closeLoan('${l.id}')">முடிந்தது</button></div>`}</div>`;
+  }).join('');
+  return h;
+ }
+ h+=`<div class="card">${row('நான் தர வேண்டிய மொத்தம்',fmt(S.borrowed.reduce((s,b)=>s+borrOut(b),0)),'neg')}<div class="mut">வாங்கிய பணம் கையிருப்பில் சேரும், வருமானத்தில் சேராது.</div></div>`;
+ if(!S.borrowed.length)return h+`<div class="empty">வாங்கிய கடன் இல்லை. + அழுத்தி சேர்க்கவும்.</div>`;
+ h+=S.borrowed.map(b=>`<div class="card"><div class="row"><b onclick="borrForm('${b.id}')">${esc(b.name)} ✎</b><b class="${borrOut(b)>0?'neg':'pos'}">${fmt(borrOut(b))}</b></div>
+  <div class="mut">வாங்கியது ${fmt(b.amount)} • திருப்பியது ${fmt(sum(b.repays||[]))} • ${b.date}${b.note?' • '+esc(b.note):''}</div>
+  ${borrOut(b)>0?`<div class="btns"><button class="btn" onclick="repay('${b.id}')">திருப்பிக் கொடுத்தேன்</button></div>`:'<div class="tag ok" style="margin-top:8px">முழுவதும் திருப்பியாயிற்று ✓</div>'}</div>`).join('');
+ return h;
+}
+function lentForm(id){
+ const l=id?S.lent.find(x=>x.id===id):null;
+ const d=l||{name:'',principal:'',rate:'',date:today(),deduct:false,closed:false};
+ const f=[{t:'text',l:'யாருக்கு (பெயர்)',v:d.name},{t:'number',l:'அசல் தொகை (₹)',v:d.principal},{t:'number',l:'மாத வட்டி (₹)',v:d.rate},{t:'date',l:'கொடுத்த தேதி',v:d.date}];
+ if(!l)f.push({t:'check',l:'இந்தத் தொகையை கையிருப்பிலிருந்து கழி (இன்று புதிதாக கொடுத்த கடனுக்கு மட்டும்)',v:false});
+ else f.push({t:'check',l:'கடன் முடிந்தது',v:d.closed});
+ openForm(l?'கடன் திருத்து':'கடன் சேர்',f,v=>{
+  if(!v[0].trim()||!(v[1]>0)){alert('பெயர், அசல் தொகை போடவும்');return false;}
+  const rate=v[2]>0?v[2]:0;
+  if(l){Object.assign(l,{name:v[0].trim(),principal:v[1],rate,date:v[3],closed:v[4]});}
+  else S.lent.push({id:uid(),name:v[0].trim(),principal:v[1],rate,date:v[3],deduct:v[4],closed:false,returns:[]});
+  save();render();
+ },l?()=>{if(confirm('இந்த கடனையும் இதன் வட்டி வரவுகளையும் நீக்கவா?')){S.lent=S.lent.filter(x=>x.id!==id);S.income=S.income.filter(i=>i.loanId!==id);save();render();}}:null);
+}
+function intGot(id){
+ const l=S.lent.find(x=>x.id===id);const v=parseFloat(prompt(l.name+' – வந்த வட்டி (₹)',l.rate));
+ if(!(v>0))return;
+ S.income.push({id:uid(),date:today(),src:'interest',amount:v,note:l.name,loanId:id});save();render();
+}
+function retGot(id){
+ const l=S.lent.find(x=>x.id===id);const v=parseFloat(prompt(l.name+' – திரும்பி வந்த அசல் (₹)',lentOut(l)));
+ if(!(v>0))return;
+ (l.returns=l.returns||[]).push({id:uid(),date:today(),amount:v});
+ if(lentOut(l)<=0)l.closed=true;
+ save();render();
+}
+function closeLoan(id){if(confirm('இந்த கடனை "முடிந்தது" என குறிக்கவா?')){S.lent.find(x=>x.id===id).closed=true;save();render();}}
+function borrForm(id){
+ const b=id?S.borrowed.find(x=>x.id===id):null;
+ const d=b||{name:'',amount:'',date:today(),note:''};
+ openForm(b?'வாங்கிய கடன் திருத்து':'வாங்கிய கடன் சேர்',[
+  {t:'text',l:'யாரிடம் வாங்கினேன்',v:d.name},{t:'number',l:'தொகை (₹)',v:d.amount},{t:'date',l:'தேதி',v:d.date},{t:'text',l:'குறிப்பு',v:d.note}],
+ v=>{
+  if(!v[0].trim()||!(v[1]>0)){alert('பெயர், தொகை போடவும்');return false;}
+  if(b)Object.assign(b,{name:v[0].trim(),amount:v[1],date:v[2],note:v[3]});
+  else S.borrowed.push({id:uid(),name:v[0].trim(),amount:v[1],date:v[2],note:v[3],repays:[]});
+  save();render();
+ },b?()=>{if(confirm('இந்த கடனை நீக்கவா?')){S.borrowed=S.borrowed.filter(x=>x.id!==id);save();render();}}:null);
+}
+function repay(id){
+ const b=S.borrowed.find(x=>x.id===id);const v=parseFloat(prompt(b.name+' – திருப்பிக் கொடுத்த தொகை (₹)',borrOut(b)));
+ if(!(v>0))return;
+ (b.repays=b.repays||[]).push({id:uid(),date:today(),amount:v});save();render();
+}
+
+/* ---------- more ---------- */
+function vMore(){
+ let h=`<div class="card"><h3>📈 Trading account</h3>${row('இருப்பு',fmt(tradeBal()),cls(tradeBal()))}
+ <div class="mut">எடுத்த தொகை மட்டும் வருமானத்தில் சேரும்.</div>
+ <div class="btns"><button class="btn" onclick="tradeForm()">+ பதிவு சேர்</button></div>`;
+ const tl=S.trading.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,15);
+ h+=tl.map(t=>`<div class="item" style="margin-top:6px;background:#f8fafc" onclick="tradeForm('${t.id}')"><div class="l">${TTL[t.type]}<small>${t.date}${t.note?' • '+esc(t.note):''}</small></div><b class="${(t.type==='profit'||t.type==='withdraw')?'pos':'neg'}">${fmt(t.amount)}</b></div>`).join('')+`</div>`;
+ [['work','🛵 வேலை செலவு வகைகள்'],['personal','🏠 சொந்த செலவு வகைகள்']].forEach(([k,t])=>{
+  h+=`<div class="card"><h3>${t}</h3><div class="mut" style="margin-bottom:8px">பெயரை மாற்ற தொடவும் • ✕ நீக்கும்</div><div class="chips">`+
+   S.cats[k].map((c,i)=>`<span class="chip" onclick="renCat('${k}',${i})">${esc(c)}<i onclick="event.stopPropagation();delCat('${k}',${i})">✕</i></span>`).join('')+
+   `</div><button class="btn o" onclick="addCat('${k}')">+ புதிய வகை</button></div>`;
+ });
+ h+=`<div class="card"><h3>👛 ஆரம்ப கையிருப்பு</h3>${row('இப்போது சேமித்தது',fmt(S.opening))}<div class="mut">App-ஐ தொடங்கும்போது உங்கள் கையில்/வங்கியில் இருந்த மொத்த பணம்.</div><div class="btns"><button class="btn o" onclick="setOpening()">மாற்று</button></div></div>`;
+ h+=`<div class="card"><h3>💾 Backup / Restore</h3><div class="mut">கடைசி backup: ${S.lastBackup?S.lastBackup.slice(0,10):'இல்லை'}</div>
+ <div class="btns"><button class="btn" onclick="backup()">Backup டவுன்லோட்</button><button class="btn o" onclick="$('rfile').click()">Restore</button></div>
+ <div class="mut" style="margin-top:8px">மாதம் ஒரு முறை backup எடுத்து Google Drive-ல் வைக்கவும்.</div></div>`;
+ h+=`<div class="card"><h3>⚠️ எல்லாம் அழி</h3><div class="btns"><button class="btn d" onclick="wipe()">எல்லா டேட்டாவையும் அழி</button></div></div>`;
+ return h;
+}
+function tradeForm(id){
+ const t=id?S.trading.find(x=>x.id===id):null;
+ const d=t||{date:today(),type:'profit',amount:'',note:''};
+ openForm(t?'Trading பதிவு திருத்து':'Trading பதிவு',[
+  {t:'date',l:'தேதி',v:d.date},{t:'select',l:'வகை',v:d.type,o:TT},{t:'number',l:'தொகை (₹)',v:d.amount},{t:'text',l:'குறிப்பு',v:d.note}],
+ v=>{
+  if(!v[0]||!(v[2]>0)){alert('தேதி, தொகை சரியாக போடவும்');return false;}
+  if(t)Object.assign(t,{date:v[0],type:v[1],amount:v[2],note:v[3]});
+  else S.trading.push({id:uid(),date:v[0],type:v[1],amount:v[2],note:v[3]});
+  save();render();
+ },t?()=>{S.trading=S.trading.filter(x=>x.id!==id);save();render();}:null);
+}
+function addCat(k){const n=(prompt('புதிய வகையின் பெயர்')||'').trim();if(!n)return;if(S.cats[k].includes(n)){alert('ஏற்கனவே உள்ளது');return;}S.cats[k].push(n);save();render();}
+function renCat(k,i){
+ const o=S.cats[k][i];const n=(prompt('புதிய பெயர்',o)||'').trim();if(!n||n===o)return;
+ S.cats[k][i]=n;S[k].forEach(e=>{if(e.cat===o)e.cat=n;});save();render();
+}
+function delCat(k,i){if(confirm('"'+S.cats[k][i]+'" வகையை நீக்கவா? பழைய பதிவுகள் அப்படியே இருக்கும்.')){S.cats[k].splice(i,1);save();render();}}
+function setOpening(){const v=parseFloat(prompt('ஆரம்ப கையிருப்பு (₹)',S.opening));if(isNaN(v))return;S.opening=v;save();render();}
+function backup(){
+ S.lastBackup=new Date().toISOString();save();
+ const b=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='gopi-kanakku-backup-'+today()+'.json';
+ document.body.appendChild(a);a.click();a.remove();render();
+}
+function restore(inp){
+ const f=inp.files[0];if(!f)return;const r=new FileReader();
+ r.onload=()=>{try{
+  const d=JSON.parse(r.result);if(!Array.isArray(d.income))throw 0;
+  if(confirm('தற்போதைய டேட்டா அழிந்து, backup டேட்டா வரும். சரியா?')){S=merge(d);save();render();alert('Restore முடிந்தது ✓');}
+ }catch(e){alert('இது சரியான backup ஃபைல் இல்லை');}inp.value='';};
+ r.readAsText(f);
+}
+function wipe(){if(confirm('எல்லா டேட்டாவும் அழியும். தொடரவா?')&&confirm('உறுதியாகவா? திரும்பப் பெற முடியாது.')){S=merge({});save();render();}}
+
+/* ---------- form modal ---------- */
+let formCb=null;
+function openForm(title,fields,onSave,onDel){
+ const h=fields.map((f,i)=>{
+  if(f.t==='check')return `<label class="chk"><input type="checkbox" id="f${i}"${f.v?' checked':''}> ${esc(f.l)}</label>`;
+  let inp;
+  if(f.t==='select')inp=`<select id="f${i}">${f.o.map(([v,l])=>`<option value="${esc(v)}"${v===f.v?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
+  else inp=`<input id="f${i}" type="${f.t}" ${f.t==='number'?'inputmode="decimal" step="any"':''} value="${esc(f.v??'')}">`;
+  return `<label>${esc(f.l)}${inp}</label>`;
+ }).join('');
+ $('sheet').innerHTML=`<h2>${esc(title)}</h2>${h}<div class="btns"><button class="btn o" onclick="closeForm()">ரத்து</button>${onDel?'<button class="btn d" onclick="formDel()">நீக்கு</button>':''}<button class="btn" onclick="formSave()">சேமி</button></div>`;
+ formCb={fields,onSave,onDel};
+ $('modal').classList.remove('hidden');
+}
+function formSave(){
+ const v=formCb.fields.map((f,i)=>{const el=$('f'+i);return f.t==='check'?el.checked:f.t==='number'?parseFloat(el.value):el.value;});
+ if(formCb.onSave(v)!==false)closeForm();
+}
+function formDel(){if(confirm('இந்தப் பதிவை நீக்கவா?')){formCb.onDel();closeForm();}}
+function closeForm(){$('modal').classList.add('hidden');formCb=null;}
+
+render();
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script>
+</body>
+</html>
